@@ -29,6 +29,9 @@ repositories {
 }
 
 dependencies {
+  testImplementation("junit:junit:4.13.2")
+  testImplementation("org.opentest4j:opentest4j:1.3.0")
+
   intellijPlatform {
     create(
       providers.gradleProperty("platformType"),
