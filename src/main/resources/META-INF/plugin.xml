@@ -6,28 +6,65 @@
   <description><![CDATA[
     <p>A plugin for JetBrains IDEs that helps protect sensitive information from being exposed.</p>
 
-    <h2> Features </h2>
+    <h2>Features</h2>
     <ul>
-      <li>Warns you when opening files containing sensitive data and blurs the content until you confirm.</li>
-      <li>Prompts for confirmation before committing files with sensitive data, but only for commits made via the
-      IDE's built-in Git tool.</li>
+      <li>Blur mode hides sensitive files until you confirm; Mask mode shows them with every value hidden behind ••••••.</li>
+      <li>Configurable sensitive-file patterns and allowlist, plus a team-shared <code>.secretkeeper</code> file.</li>
+      <li>Detects secrets (cloud keys, tokens, private keys, random-looking strings) in any file, with an inspection and optional masking. Can load rules from <code>.gitleaks.toml</code>.</li>
+      <li>Checks commits made through the IDE for sensitive files and newly added secrets.</li>
+      <li>Warns about sensitive files that are not in <code>.gitignore</code> or are already tracked by Git.</li>
+      <li>Masks secrets in diffs and previews, asks before copying them, re-hides on focus loss, tab switch or idle, and forces Blur in Presentation Mode.</li>
     </ul>
-    <details>
 
-    <h2> Issues & Feedback </h2>
-    <p>If you encounter any issues or have suggestions, please feel free to let me know by opening an
-    <a href="https://github.com/milkyicedtea/SecretKeeper/issues">issue</a></p>
+    <h2>Issues &amp; Feedback</h2>
+    <p>If you encounter any issues or have suggestions, please open an
+    <a href="https://github.com/milkyicedtea/SecretKeeper/issues">issue</a>.</p>
   ]]></description>
 
   <depends>com.intellij.modules.platform</depends>
+  <depends>com.intellij.modules.vcs</depends>
 
   <extensions defaultExtensionNs="com.intellij">
-    <fileEditorProvider implementation="org.cheek.secretkeeper.FileEditorProvider"/>
-    <checkinHandlerFactory implementation="org.cheek.secretkeeper.CommitCheckinHandlerFactory"/>
+    <fileEditorProvider implementation="org.cheek.secretkeeper.ProtectedEditorProvider"/>
+    <editorFactoryListener implementation="org.cheek.secretkeeper.MaskEditorFactoryListener"/>
+    <diff.DiffExtension implementation="org.cheek.secretkeeper.SensitiveDiffExtension"/>
+    <editorActionHandler action="EditorCopy" implementationClass="org.cheek.secretkeeper.CopyGuardHandler" order="first"/>
+    <checkinHandlerFactory implementation="org.cheek.secretkeeper.SecretCommitCheckFactory"/>
+    <localInspection shortName="HardcodedSecret" displayName="Hardcoded secret" groupName="SecretKeeper"
+                     enabledByDefault="true" level="WARNING"
+                     implementationClass="org.cheek.secretkeeper.HardcodedSecretInspection"/>
+    <postStartupActivity implementation="org.cheek.secretkeeper.SecretKeeperStartupActivity"/>
+    <projectConfigurable parentId="tools" id="org.cheek.secretkeeper.settings" displayName="SecretKeeper"
+                         instance="org.cheek.secretkeeper.SecretKeeperConfigurable"/>
+    <statusBarWidgetFactory id="SecretKeeper.Protection" implementation="org.cheek.secretkeeper.ProtectionWidgetFactory"/>
+    <notificationGroup id="SecretKeeper" displayType="BALLOON"/>
   </extensions>
 
+  <applicationListeners>
+    <listener class="org.cheek.secretkeeper.RehideOnFocusLoss" topic="com.intellij.openapi.application.ApplicationActivationListener"/>
+    <listener class="org.cheek.secretkeeper.PresentationModeListener" topic="com.intellij.ide.ui.UISettingsListener"/>
+  </applicationListeners>
+
   <projectListeners>
-    <listener class="org.cheek.secretkeeper.FileEditorListener"
-              topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
+    <listener class="org.cheek.secretkeeper.RehideOnTabSwitch" topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
+    <listener class="org.cheek.secretkeeper.MaskRestoredFoldsListener" topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
   </projectListeners>
+
+  <actions>
+    <group id="SecretKeeper.Group" text="SecretKeeper" popup="true">
+      <action id="SecretKeeper.HideAll" class="org.cheek.secretkeeper.HideAllSecretsAction"
+              text="Hide All Secrets" description="Blur protected files and re-mask every revealed value">
+        <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt shift B"/>
+      </action>
+      <separator/>
+      <action id="SecretKeeper.UseBlurMode" class="org.cheek.secretkeeper.UseBlurModeAction" text="Blur Mode"/>
+      <action id="SecretKeeper.UseMaskMode" class="org.cheek.secretkeeper.UseMaskModeAction" text="Mask Mode"/>
+      <separator/>
+      <action id="SecretKeeper.CheckGitignore" class="org.cheek.secretkeeper.CheckGitignoreAction"
+              text="Check .gitignore for Sensitive Files"/>
+      <action id="SecretKeeper.OpenSettings" class="org.cheek.secretkeeper.OpenSecretKeeperSettingsAction"
+              text="SecretKeeper Settings…"/>
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+    </group>
+  </actions>
 </idea-plugin>
