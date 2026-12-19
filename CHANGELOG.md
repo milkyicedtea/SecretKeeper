@@ -3,7 +3,13 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 0.2.1
+
+### Fixed
+
+- Unintentional use of an internal IDE API when restoring masked folds
+
+## 0.2.0
 
 ### Added
 
@@ -27,17 +33,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Protected files open in the regular text editor, with highlighting and inspections, once revealed
 - "Don't ask again for this file" option in the reveal dialog
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 
 - Opening several sensitive files in quick succession left some blurred without a prompt
 - Switching tabs before answering the prompt left the file blurred
 - A background thread was started for every opened sensitive file
-
-### Security
 
 ## 0.1.7
 
