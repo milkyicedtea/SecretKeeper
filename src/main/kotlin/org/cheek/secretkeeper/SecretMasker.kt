@@ -19,7 +19,6 @@ import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.FileEditorManagerListener
 import com.intellij.openapi.fileEditor.TextEditor
-import com.intellij.openapi.fileEditor.impl.text.AsyncEditorLoader
 import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.Key
@@ -205,7 +204,7 @@ class MaskRestoredFoldsListener : FileEditorManagerListener {
     override fun fileOpened(source: FileEditorManager, file: VirtualFile){
         for (fileEditor in source.getAllEditors(file)) {
             val editor = (fileEditor as? TextEditor)?.editor ?: continue
-            AsyncEditorLoader.performWhenLoaded(editor) {
+            source.runWhenLoaded(editor) {
                 if (!editor.isDisposed) SecretMasker.getInstance().collapse(editor)
             }
         }
